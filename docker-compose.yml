@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: indexer
+    ports: ["5432:5432"]
+    volumes: ["./migrations:/docker-entrypoint-initdb.d:ro"]
+  api:
+    build: .
+    command: /bin/server
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/indexer?sslmode=disable
+      RPC_URL: ${RPC_URL}
+    ports: ["3000:3000"]
+    depends_on: [postgres]
+  worker:
+    build: .
+    command: /bin/worker
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/indexer?sslmode=disable
+      RPC_URL: ${RPC_URL}
+      START_BLOCK: ${START_BLOCK:-0}
+      CONFIRMATION_DEPTH: ${CONFIRMATION_DEPTH:-6}
+    depends_on: [postgres]
